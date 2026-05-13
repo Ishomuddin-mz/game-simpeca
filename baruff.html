@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🍉 Game Pecahan Buah - 10 Level 🍓</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', 'Comic Sans MS', cursive, sans-serif;
+      background: linear-gradient(135deg, #ffecd2, #fcb69f);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 15px;
+    }
+    .game-container {
+      width: 100%;
+      max-width: 650px;
+      background: white;
+      border-radius: 35px;
+      box-shadow: 0 20px 30px rgba(0,0,0,0.3);
+      padding: 25px 20px;
+      text-align: center;
+    }
+    h1 {
+      color: #e76f51;
+      margin-bottom: 5px;
+      font-size: 2.2em;
+    }
+    .level-info {
+      font-size: 1.2em;
+      margin: 10px 0;
+      color: #264653;
+      font-weight: bold;
+    }
+    canvas {
+      border: 4px solid #ddd;
+      border-radius: 20px;
+      background: #fafafa;
+      margin: 10px auto;
+      display: block;
+    }
+    .question-text {
+      font-size: 1.3em;
+      margin: 10px 0;
+    }
+    .options {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      flex-wrap: wrap;
+      margin: 15px 0;
+    }
+    .option-btn {
+      padding: 12px 25px;
+      font-size: 1.6em;
+      background: #ffe8d6;
+      border: 3px solid #f4a261;
+      border-radius: 20px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.3s;
+      color: #264653;
+      min-width: 80px;
+    }
+    .option-btn:hover {
+      background: #f4a261;
+      color: white;
+      transform: scale(1.1);
+    }
+    .option-btn:disabled {
+      pointer-events: none;
+      opacity: 0.6;
+    }
+    .feedback {
+      font-size: 1.2em;
+      min-height: 30px;
+      margin: 10px 0;
+      font-weight: bold;
+    }
+    .score-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fefae0;
+      padding: 8px 20px;
+      border-radius: 30px;
+      margin: 10px 0;
+      font-weight: bold;
+      font-size: 1.1em;
+    }
+    .next-btn {
+      background: #2a9d8f;
+      color: white;
+      border: none;
+      padding: 10px 30px;
+      font-size: 1.2em;
+      border-radius: 25px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #1e6b5e;
+      transition: 0.2s;
+      margin-top: 10px;
+    }
+    .next-btn:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+    .result-screen {
+      display: none;
+      padding: 20px;
+      background: #fff9f0;
+      border-radius: 30px;
+    }
+    .result-screen h2 {
+      color: #e76f51;
+    }
+    .stars {
+      font-size: 3em;
+      margin: 20px 0;
+    }
+    .play-again-btn {
+      background: #e76f51;
+      color: white;
+      border: none;
+      padding: 15px 40px;
+      font-size: 1.3em;
+      border-radius: 25px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #b5452c;
+    }
+  </style>
+</head>
+<body>
+<div class="game-container" id="gameContainer">
+  <!-- Layar Permainan -->
+  <div id="gameScreen">
+    <h1>🍓 Pecahan Buah 🍉</h1>
+    <div class="level-info">Soal <span id="currentLevel">1</span> / 10</div>
+    <div class="score-bar">
+      <span>Skor: ⭐ <span id="scoreDisplay">0</span></span>
+    </div>
+    <canvas id="fruitCanvas" width="200" height="200"></canvas>
+    <p class="question-text">Berapa bagian yang diarsir?</p>
+    <div class="options" id="optionsContainer"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="nextButton" style="display: none;">Lanjut ➡️</button>
+  </div>
+
+  <!-- Layar Hasil Akhir -->
+  <div class="result-screen" id="resultScreen">
+    <h2>🎉 Permainan Selesai! 🎉</h2>
+    <p>Kamu menjawab</p>
+    <p style="font-size: 2em; font-weight: bold; color: #2a9d8f;"><span id="finalScore">0</span> / 10</p>
+    <div class="stars" id="starsDisplay">⭐⭐⭐</div>
+    <p id="messageResult"></p>
+    <button class="play-again-btn" onclick="location.reload()">Main Lagi 🔄</button>
+  </div>
+</div>
+
+<script>
+  // ========== DAFTAR 10 SOAL ==========
+  // Setiap soal: nama buah, warna kulit, warna daging, bentuk ('circle' atau 'rect'), pembilang, penyebut
+  const questions = [
+    { fruit: 'Semangka', skin: '#2d6a4f', flesh: '#e63946', shape: 'circle', num: 1, den: 2 },
+    { fruit: 'Jeruk', skin: '#f77f00', flesh: '#fcbf49', shape: 'circle', num: 2, den: 3 },
+    { fruit: 'Apel', skin: '#d62828', flesh: '#ffddd2', shape: 'circle', num: 1, den: 4 },
+    { fruit: 'Kiwi', skin: '#7f5539', flesh: '#a7c957', shape: 'circle', num: 3, den: 4 },
+    { fruit: 'Lemon', skin: '#ffea00', flesh: '#fff3b0', shape: 'circle', num: 2, den: 5 },
+    { fruit: 'Mangga', skin: '#ff9f1c', flesh: '#ffbf69', shape: 'circle', num: 1, den: 3 },
+    { fruit: 'Pir', skin: '#a3b18a', flesh: '#e9edc9', shape: 'circle', num: 3, den: 5 },
+    { fruit: 'Nanas', skin: '#bc6c25', flesh: '#fefae0', shape: 'rect', num: 1, den: 5 },
+    { fruit: 'Anggur', skin: '#6a0572', flesh: '#c77dff', shape: 'circle', num: 4, den: 5 },
+    { fruit: 'Blewah', skin: '#f4a261', flesh: '#ffb703', shape: 'circle', num: 1, den: 2 }
+  ];
+
+  let currentQuestionIndex = 0;
+  let score = 0;
+  let answered = false;
+
+  const canvas = document.getElementById('fruitCanvas');
+  const ctx = canvas.getContext('2d');
+  const optionsContainer = document.getElementById('optionsContainer');
+  const feedbackDiv = document.getElementById('feedback');
+  const nextButton = document.getElementById('nextButton');
+  const scoreDisplay = document.getElementById('scoreDisplay');
+  const currentLevelSpan = document.getElementById('currentLevel');
+
+  // Fungsi menggambar buah berdasarkan bentuk
+  function drawFruit(question) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const { skin, flesh, shape, num, den } = question;
+
+    if (shape === 'circle') {
+      const centerX = canvas.width / 2;
+      const centerY = canvas.height / 2 + 5;
+      const radius = 70;
+
+      // Gambar potongan (irisan) sebagai juring
+      const anglePerPart = (2 * Math.PI) / den;
+      const startAngle = -Math.PI / 2; // mulai dari atas
+
+      // Gambar daging utuh dulu (warna dasar mungkin tidak terlihat, tapi kita gambar tiap juring)
+      for (let i = 0; i < den; i++) {
+        const sectorStart = startAngle + i * anglePerPart;
+        const sectorEnd = sectorStart + anglePerPart;
+        ctx.beginPath();
+        ctx.moveTo(centerX, centerY);
+        ctx.arc(centerX, centerY, radius, sectorStart, sectorEnd);
+        ctx.closePath();
+        ctx.fillStyle = (i < num) ? flesh : '#f0f0f0'; // arsir jika i < num, else abu-abu
+        ctx.fill();
+        ctx.strokeStyle = '#888';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Gambar kulit sebagai lingkaran luar
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+      ctx.strokeStyle = skin;
+      ctx.lineWidth = 6;
+      ctx.stroke();
+
+      // Tambahkan detail kecil seperti biji semangka atau titik
+      if (question.fruit === 'Semangka') {
+        for (let i = 0; i < num; i++) {
+          const midAngle = startAngle + i * anglePerPart + anglePerPart / 2;
+          const seedX = centerX + (radius * 0.5) * Math.cos(midAngle);
+          const seedY = centerY + (radius * 0.5) * Math.sin(midAngle);
+          ctx.fillStyle = '#2b2b2b';
+          ctx.beginPath();
+          ctx.ellipse(seedX, seedY, 3, 5, midAngle, 0, 2 * Math.PI);
+          ctx.fill();
+        }
+      } else if (question.fruit === 'Jeruk') {
+        // garis putih antar segmen
+        for (let i = 0; i < den; i++) {
+          const lineAngle = startAngle + i * anglePerPart;
+          ctx.beginPath();
+          ctx.moveTo(centerX, centerY);
+          ctx.lineTo(centerX + radius * 0.9 * Math.cos(lineAngle), centerY + radius * 0.9 * Math.sin(lineAngle));
+          ctx.strokeStyle = 'white';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+      }
+      // Tambahkan tangkai kecil di atas
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY - radius);
+      ctx.lineTo(centerX - 5, centerY - radius - 12);
+      ctx.lineTo(centerX + 5, centerY - radius - 12);
+      ctx.closePath();
+      ctx.fillStyle = '#5c4033';
+      ctx.fill();
+
+    } else if (shape === 'rect') {
+      // Gambar persegi panjang (untuk nanas)
+      const x = 30, y = 40, w = 140, h = 120;
+      const partWidth = w / den;
+      for (let i = 0; i < den; i++) {
+        ctx.fillStyle = (i < num) ? flesh : '#f0f0f0';
+        ctx.fillRect(x + i * partWidth, y, partWidth, h);
+        ctx.strokeStyle = '#888';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + i * partWidth, y, partWidth, h);
+      }
+      // Kulit luar
+      ctx.strokeStyle = skin;
+      ctx.lineWidth = 5;
+      ctx.strokeRect(x, y, w, h);
+      // Tambahkan daun nanas
+      ctx.fillStyle = '#2d6a4f';
+      ctx.beginPath();
+      ctx.moveTo(x + w/2, y - 15);
+      ctx.lineTo(x + w/2 - 15, y - 5);
+      ctx.lineTo(x + w/2 + 15, y - 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x + w/2, y - 15);
+      ctx.lineTo(x + w/2 - 10, y - 20);
+      ctx.lineTo(x + w/2 - 20, y - 10);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  // Fungsi membuat pilihan jawaban
+  function generateOptions(correctFrac) {
+    const fractions = [
+      { num: 1, den: 2 }, { num: 1, den: 3 }, { num: 2, den: 3 },
+      { num: 1, den: 4 }, { num: 3, den: 4 }, { num: 1, den: 5 },
+      { num: 2, den: 5 }, { num: 3, den: 5 }, { num: 4, den: 5 }
+    ];
+    let opts = new Set();
+    opts.add(`${correctFrac.num}/${correctFrac.den}`);
+    while (opts.size < 3) {
+      const random = fractions[Math.floor(Math.random() * fractions.length)];
+      opts.add(`${random.num}/${random.den}`);
+    }
+    return Array.from(opts).sort(() => Math.random() - 0.5);
+  }
+
+  // Tampilkan soal ke layar
+  function loadQuestion(index) {
+    if (index >= questions.length) {
+      endGame();
+      return;
+    }
+    answered = false;
+    nextButton.style.display = 'none';
+    feedbackDiv.innerHTML = '';
+    const q = questions[index];
+    currentLevelSpan.textContent = index + 1;
+    drawFruit(q);
+
+    const options = generateOptions(q);
+    optionsContainer.innerHTML = '';
+    options.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.textContent = opt;
+      btn.addEventListener('click', () => checkAnswer(opt, `${q.num}/${q.den}`, btn));
+      optionsContainer.appendChild(btn);
+    });
+
+    // Nonaktifkan sementara semua tombol opsi setelah jawab
+  }
+
+  function checkAnswer(selected, correct, clickedBtn) {
+    if (answered) return;
+    answered = true;
+    // Disable semua opsi
+    const allBtns = document.querySelectorAll('.option-btn');
+    allBtns.forEach(b => b.disabled = true);
+
+    const isCorrect = (selected === correct);
+    if (isCorrect) {
+      score++;
+      feedbackDiv.innerHTML = '🎉 Benar! +1 poin';
+      feedbackDiv.style.color = 'green';
+      clickedBtn.style.background = '#a8e6cf';
+    } else {
+      feedbackDiv.innerHTML = `😔 Salah. Jawabannya ${correct}`;
+      feedbackDiv.style.color = 'red';
+      clickedBtn.style.background = '#ffaaa5';
+      // Sorot jawaban benar
+      allBtns.forEach(b => {
+        if (b.textContent === correct) b.style.background = '#a8e6cf';
+      });
+    }
+    scoreDisplay.textContent = score;
+    nextButton.style.display = 'inline-block';
+  }
+
+  function nextQuestion() {
+    currentQuestionIndex++;
+    if (currentQuestionIndex < questions.length) {
+      loadQuestion(currentQuestionIndex);
+    } else {
+      endGame();
+    }
+  }
+
+  function endGame() {
+    document.getElementById('gameScreen').style.display = 'none';
+    document.getElementById('resultScreen').style.display = 'block';
+    document.getElementById('finalScore').textContent = score;
+    let stars = '';
+    if (score >= 9) stars = '⭐⭐⭐';
+    else if (score >= 7) stars = '⭐⭐';
+    else if (score >= 5) stars = '⭐';
+    else stars = '💪';
+    document.getElementById('starsDisplay').textContent = stars;
+    let msg = '';
+    if (score === 10) msg = 'Kamu jenius pecahan! 🌟';
+    else if (score >= 8) msg = 'Bagus sekali!';
+    else if (score >= 5) msg = 'Lumayan, terus berlatih ya!';
+    else msg = 'Semangat, coba lagi!';
+    document.getElementById('messageResult').textContent = msg;
+  }
+
+  // Event listener tombol Lanjut
+  nextButton.addEventListener('click', nextQuestion);
+
+  // Mulai game
+  loadQuestion(0);
+</script>
+</body>
+</html>
